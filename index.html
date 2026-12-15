@@ -51,7 +51,7 @@
   </div>
   <div class="caption">
     <span><span class="pulse"></span>六库为星 · 记忆成海</span>
-    <span>拖动/缩放 · 点大星直达</span>
+    <span>拖动/无限缩放 · 点大星直达</span>
   </div>
 </div>
 <script>
@@ -73,7 +73,7 @@
   var pinchDist = 0;
   var coreR = 64;
   var moved = 0;
-  function clampZoom(z) { return Math.max(0.6, Math.min(1.9, z)); }
+  function clampZoom(z) { return Math.max(0.35, Math.min(1000000, z)); }
   function dist2(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
   function rgba(hex, a) {
     var n = parseInt(hex.slice(1), 16);
@@ -143,16 +143,38 @@
     coreR = Math.min(W * 0.19, H * 0.19, 77);
   }
 
-  var starSeed = 20261215;
-  function rnd() { starSeed = (starSeed * 1664525 + 1013904223) % 4294967296; return starSeed / 4294967296; }
+  // 星海：跟着场景一起缩放，并用瓦片平铺填满无限平面（放大不空、缩小不稀）
+  var STARS = (function () {
+    var seed = 20261215;
+    function rr() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+    var arr = [];
+    for (var i = 0; i < 190; i++) {
+      arr.push({ x: rr(), y: rr(), r: rr() * 1.25 + 0.25, a: 0.15 + rr() * 0.45, warm: rr() < 0.14 });
+    }
+    return arr;
+  })();
   function drawStars() {
     var rs = wrap.getBoundingClientRect();
-    sctx.clearRect(0, 0, rs.width, rs.height);
-    for (var i = 0; i < 190; i++) {
-      var x = rnd() * rs.width, y = rnd() * rs.height, r = rnd() * 1.25 + 0.25;
-      sctx.beginPath(); sctx.arc(x, y, r, 0, Math.PI * 2);
-      sctx.fillStyle = "rgba(170, 198, 255," + (0.15 + rnd() * 0.45) + ")";
-      sctx.fill();
+    var w = rs.width, h = rs.height;
+    sctx.clearRect(0, 0, w, h);
+    if (!w || !h) return;
+    var z = Math.max(1e-4, zoom);
+    var span = 1 / (2 * z); // 半个可见世界窗口（1 = 一屏）
+    var kx0 = Math.floor(0.5 - span), kx1 = Math.floor(0.5 + span);
+    var ky0 = Math.floor(0.5 - span), ky1 = Math.floor(0.5 + span);
+    for (var kx = kx0; kx <= kx1; kx++) {
+      for (var ky = ky0; ky <= ky1; ky++) {
+        for (var i = 0; i < STARS.length; i++) {
+          var st = STARS[i];
+          var sx = w / 2 + ((kx + st.x) * w - w / 2) * z;
+          var sy = h / 2 + ((ky + st.y) * h - h / 2) * z;
+          if (sx < -12 || sx > w + 12 || sy < -12 || sy > h + 12) continue;
+          var rad = Math.min(60, Math.max(0.35, st.r * z));
+          sctx.beginPath(); sctx.arc(sx, sy, rad, 0, Math.PI * 2);
+          sctx.fillStyle = st.warm ? "rgba(255,224,166," + st.a + ")" : "rgba(170,198,255," + st.a + ")";
+          sctx.fill();
+        }
+      }
     }
   }
 
@@ -375,6 +397,7 @@
       ry = try_; rx = trx;
     }
     zoom += (zoomTarget - zoom) * 0.18;
+    drawStars();
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     ctx.translate(W / 2, H / 2);
@@ -386,6 +409,7 @@
   }
 
   function setMode(m) {
+    if (m !== mode) { zoom = 1; zoomTarget = 1; }
     mode = m;
     wrap.classList.toggle("mind", m === "mind");
     document.getElementById("btnOrbit").classList.toggle("active", m === "orbit");
