@@ -7,7 +7,7 @@
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: #070b18; color: #e8eeff; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
-  .wrap { position: relative; height: 540px; overflow: hidden; background: radial-gradient(1200px 600px at 50% 42%, #14204a 0%, #0a0f24 55%, #070b18 100%); }
+  .wrap { position: relative; height: 500px; overflow: hidden; background: radial-gradient(1200px 600px at 50% 42%, #14204a 0%, #0a0f24 55%, #070b18 100%); }
   .stars { position: absolute; inset: 0; pointer-events: none; opacity: .8; }
   .topbar { position: absolute; z-index: 5; top: 14px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .brand { font-size: 13px; letter-spacing: .14em; color: #9fb4ff; text-transform: uppercase; cursor: default; white-space: nowrap; }
@@ -15,14 +15,15 @@
   .tabs { display: flex; gap: 6px; background: rgba(11, 20, 46, .72); border: 1px solid rgba(132, 160, 255, .22); border-radius: 999px; padding: 4px; }
   .tabs button { border: 0; background: transparent; color: #9fb4ff; font: inherit; font-size: 12px; padding: 5px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
   .tabs button.active { background: linear-gradient(135deg, #6d8cff, #8d6bff); color: #fff; box-shadow: 0 0 18px rgba(125, 140, 255, .45); }
-  .stage { position: absolute; left: 0; right: 0; top: 52px; bottom: 44px; }
+  .stage { position: absolute; left: 0; right: 0; top: 52px; bottom: 72px; }
   #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
   #c:active { cursor: grabbing; }
   .core-label { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; text-shadow: 0 0 18px rgba(108, 184, 255, .8); }
   .core-label .t { font-size: 17px; font-weight: 700; letter-spacing: .12em; color: #f2f7ff; }
   .core-label .s { font-size: 10px; letter-spacing: .1em; color: #93b6ff; margin-top: 4px; }
   .chips { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-  .chip { position: absolute; width: min(28%, 102px); padding: 8px 9px 7px; border-radius: 12px; background: rgba(10, 18, 42, .78); border: 1px solid rgba(136, 162, 255, .25); backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(0,0,0,.28); }
+  .chip { position: absolute; width: min(28%, 102px); padding: 8px 9px 7px; border-radius: 12px; background: rgba(10, 18, 42, .78); border: 1px solid rgba(136, 162, 255, .25); backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(0,0,0,.28); pointer-events: auto; cursor: pointer; text-decoration: none; color: inherit; transition: transform .15s ease, border-color .15s ease; }
+  .chip:hover { border-color: rgba(170, 196, 255, .55); transform: translateY(-1px); }
   .chip .n { font-size: 13px; font-weight: 650; color: #e8eeff; white-space: nowrap; }
   .chip .d { margin-top: 3px; font-size: 10px; color: #8ea9ea; line-height: 1.3; white-space: nowrap; }
   .chip::before { content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--accent, #6d8cff); box-shadow: 0 0 12px var(--accent, #6d8cff); }
@@ -31,7 +32,7 @@
   .caption { position: absolute; z-index: 5; left: 14px; right: 14px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10px; color: #7f98d8; letter-spacing: .04em; }
   .caption .pulse { width: 6px; height: 6px; border-radius: 50%; background: #6ee7d8; box-shadow: 0 0 12px #6ee7d8; animation: pulse 1.8s ease-in-out infinite; display: inline-block; margin-right: 5px; vertical-align: 1px; }
   @keyframes pulse { 0%,100% { opacity: .45; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.3); } }
-  .zoombar { position: absolute; z-index: 6; right: 12px; bottom: 46px; display: flex; flex-direction: column; gap: 7px; }
+  .zoombar { position: absolute; z-index: 6; right: 12px; bottom: 30px; display: flex; flex-direction: row; gap: 7px; }
   .zoombar button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(136,162,255,.32); background: rgba(10,18,42,.8); color: #e4ecff; font-size: 20px; line-height: 1; cursor: pointer; backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(0,0,0,.3); padding: 0; font-family: Arial, sans-serif; }
   .zoombar button:active { background: rgba(90, 120, 255, .5); }
   .zoombar button#zoomReset { font-size: 16px; }
@@ -58,12 +59,12 @@
   <div class="stage" id="stage">
     <canvas id="c"></canvas>
     <div class="chips">
-      <div class="chip ltop" style="--accent:#6d8cff"><div class="n">集成库</div><div class="d">外部接入</div></div>
-      <div class="chip lmid" style="--accent:#34d399"><div class="n">储备库</div><div class="d">原料草稿</div></div>
-      <div class="chip lbot" style="--accent:#fbbf24"><div class="n">资源库</div><div class="d">工具资源</div></div>
-      <div class="chip rtop" style="--accent:#60a5fa"><div class="n">知识库</div><div class="d">技术结论</div></div>
-      <div class="chip rmid" style="--accent:#a78bfa"><div class="n">技能库</div><div class="d">技能复盘</div></div>
-      <div class="chip rbot" style="--accent:#fb7185"><div class="n">记录库</div><div class="d">账目事实</div></div>
+      <a class="chip ltop" style="--accent:#6d8cff" href="https://app.notion.com/p/43758c068f268121b72cfe111b9eb06f" target="_blank" rel="noopener"><div class="n">集成库</div><div class="d">外部接入</div></a>
+      <a class="chip lmid" style="--accent:#34d399" href="https://app.notion.com/p/43758c068f2681638090c3ecfa494f59" target="_blank" rel="noopener"><div class="n">储备库</div><div class="d">原料草稿</div></a>
+      <a class="chip lbot" style="--accent:#fbbf24" href="https://app.notion.com/p/43758c068f26812ea653def7c80238a7" target="_blank" rel="noopener"><div class="n">资源库</div><div class="d">工具资源</div></a>
+      <a class="chip rtop" style="--accent:#60a5fa" href="https://app.notion.com/p/43558c068f26814e8c4dfa4ec8e83bc0" target="_blank" rel="noopener"><div class="n">知识库</div><div class="d">技术结论</div></a>
+      <a class="chip rmid" style="--accent:#a78bfa" href="https://app.notion.com/p/43558c068f2681a4a385e6f592480032" target="_blank" rel="noopener"><div class="n">技能库</div><div class="d">技能复盘</div></a>
+      <a class="chip rbot" style="--accent:#fb7185" href="https://app.notion.com/p/43658c068f2681ad8235c1949b198cc7" target="_blank" rel="noopener"><div class="n">记录库</div><div class="d">账目事实</div></a>
     </div>
     <div class="core-label"><div class="t">主记忆</div><div class="s">预 留 位 置</div></div>
   </div>
@@ -74,7 +75,7 @@
   </div>
   <div class="caption">
     <span><span class="pulse"></span>主记忆居中 · 六库环绕</span>
-    <span>拖动旋转 · 双指/滚轮缩放 · 切思维导图</span>
+    <span>拖动/缩放 · 点标签/节点直达</span>
   </div>
 </div>
 <script>
@@ -99,13 +100,15 @@
   function dist2(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
 
   var libs = [
-    { name: "集成库", desc: "外部接入", color: "#6d8cff", side: -1, row: 0 },
-    { name: "储备库", desc: "原料草稿", color: "#34d399", side: -1, row: 1 },
-    { name: "资源库", desc: "工具资源", color: "#fbbf24", side: -1, row: 2 },
-    { name: "知识库", desc: "技术结论", color: "#60a5fa", side: 1, row: 0 },
-    { name: "技能库", desc: "技能复盘", color: "#a78bfa", side: 1, row: 1 },
-    { name: "记录库", desc: "账目事实", color: "#fb7185", side: 1, row: 2 }
+    { name: "集成库", desc: "外部接入", color: "#6d8cff", side: -1, row: 0, url: "https://app.notion.com/p/43758c068f268121b72cfe111b9eb06f" },
+    { name: "储备库", desc: "原料草稿", color: "#34d399", side: -1, row: 1, url: "https://app.notion.com/p/43758c068f2681638090c3ecfa494f59" },
+    { name: "资源库", desc: "工具资源", color: "#fbbf24", side: -1, row: 2, url: "https://app.notion.com/p/43758c068f26812ea653def7c80238a7" },
+    { name: "知识库", desc: "技术结论", color: "#60a5fa", side: 1, row: 0, url: "https://app.notion.com/p/43558c068f26814e8c4dfa4ec8e83bc0" },
+    { name: "技能库", desc: "技能复盘", color: "#a78bfa", side: 1, row: 1, url: "https://app.notion.com/p/43558c068f2681a4a385e6f592480032" },
+    { name: "记录库", desc: "账目事实", color: "#fb7185", side: 1, row: 2, url: "https://app.notion.com/p/43658c068f2681ad8235c1949b198cc7" }
   ];
+  var memoryUrl = "https://app.notion.com/p/43558c068f26816a8753cd479eecb4f9";
+  var mindHits = [];
 
   function resize() {
     var r = stage.getBoundingClientRect();
@@ -253,10 +256,11 @@
 
   function drawMind() {
     var cx = W / 2, cy = H / 2;
-    var boxW = Math.min(110, W * 0.29), boxH = 58;
+    var boxW = Math.min(110, W * 0.29), boxH = 56;
     var leftX = 12, rightX = W - boxW - 12;
-    var topY = H * 0.13, gap = (H * 0.74 - boxH) / 2;
+    var topY = H * 0.08, gap = (H * 0.86 - 3 * boxH) / 2;
     var cw = 108, ch = 108, cr = 54;
+    mindHits = [];
     // connections
     for (var i = 0; i < libs.length; i++) {
       var l = libs[i];
@@ -285,12 +289,14 @@
     ctx.fillText("主记忆", cx, cy - 6);
     ctx.fillStyle = "rgba(230, 247, 255, .82)"; ctx.font = "500 10px -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif";
     ctx.fillText("预留位置", cx, cy + 13);
+    mindHits.push({ cx: cx, cy: cy, r: cr * 1.15, url: memoryUrl, name: "记忆库" });
 
     // outer boxes
     for (var j = 0; j < libs.length; j++) {
       var b = libs[j];
       var x = b.side < 0 ? leftX : rightX;
       var y = topY + b.row * (boxH + gap);
+      mindHits.push({ x: x, y: y, w: boxW, h: boxH, url: b.url, name: b.name });
       roundRect(x, y, boxW, boxH, 13);
       ctx.fillStyle = "rgba(10, 18, 44, .86)"; ctx.fill();
       ctx.strokeStyle = b.color + "88"; ctx.lineWidth = 1.2; ctx.stroke();
@@ -391,6 +397,18 @@
   document.getElementById("zoomIn").addEventListener("click", function () { zoomTarget = clampZoom(zoomTarget * 1.18); });
   document.getElementById("zoomOut").addEventListener("click", function () { zoomTarget = clampZoom(zoomTarget / 1.18); });
   document.getElementById("zoomReset").addEventListener("click", function () { zoomTarget = 1; });
+  c.addEventListener("click", function (e) {
+    if (mode !== "mind") return;
+    var r = c.getBoundingClientRect();
+    var px = e.clientX - r.left, py = e.clientY - r.top;
+    var sx = W / 2 + (px - W / 2) / zoom, sy = H / 2 + (py - H / 2) / zoom;
+    for (var i = 0; i < mindHits.length; i++) {
+      var h = mindHits[i], inside;
+      if (h.r) { var hx = sx - h.cx, hy = sy - h.cy; inside = hx * hx + hy * hy <= h.r * h.r; }
+      else inside = sx >= h.x && sx <= h.x + h.w && sy >= h.y && sy <= h.y + h.h;
+      if (inside) { window.open(h.url, "_blank", "noopener"); return; }
+    }
+  });
 
   resize();
   window.addEventListener("resize", resize);
