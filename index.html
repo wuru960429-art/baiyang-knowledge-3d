@@ -25,8 +25,23 @@
   .zoombar button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(136,162,255,.32); background: rgba(10,18,42,.8); color: #e4ecff; font-size: 20px; line-height: 1; cursor: pointer; backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(0,0,0,.3); padding: 0; font-family: Arial, sans-serif; }
   .zoombar button:active { background: rgba(90, 120, 255, .5); }
   .zoombar button#zoomReset { font-size: 16px; }
+  .core-label { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; text-shadow: 0 0 18px rgba(108, 184, 255, .8); }
+  .core-label .t { font-size: 17px; font-weight: 700; letter-spacing: .12em; color: #f2f7ff; }
+  .core-label .s { font-size: 10px; letter-spacing: .1em; color: #93b6ff; margin-top: 4px; }
+  .chips { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+  .chip { position: absolute; width: min(28%, 102px); padding: 8px 9px 7px; border-radius: 12px; background: rgba(10, 18, 42, .78); border: 1px solid rgba(136, 162, 255, .25); backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(0,0,0,.28); pointer-events: auto; cursor: pointer; text-decoration: none; color: inherit; transition: transform .15s ease, border-color .15s ease; }
+  .chip:hover { border-color: rgba(170, 196, 255, .55); transform: translateY(-1px); }
+  .chip .ct { font-size: 13px; font-weight: 650; color: #e8eeff; white-space: nowrap; }
+  .chip .cs { margin-top: 3px; font-size: 10px; color: #8ea9ea; line-height: 1.3; white-space: nowrap; }
+  .chip::before { content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--accent, #6d8cff); box-shadow: 0 0 12px var(--accent, #6d8cff); }
+  .ltop { left: 10px; top: 4%; } .lmid { left: 10px; top: 39%; } .lbot { left: 10px; top: 73%; }
+  .rtop { right: 10px; top: 4%; } .rmid { right: 10px; top: 39%; } .rbot { right: 10px; top: 73%; }
+  .mind .chips { display: none; }
   .mind .core-label { display: none; }
   @media (max-width: 360px) {
+    .chip { padding: 6px 7px; width: 31%; }
+    .chip .ct { font-size: 12px; }
+    .chip .cs { font-size: 9px; }
     .brand { font-size: 11px; letter-spacing: .08em; }
   }
 </style>
@@ -43,6 +58,15 @@
   </div>
   <div class="stage" id="stage">
     <canvas id="c"></canvas>
+    <div class="chips">
+      <a class="chip ltop" style="--accent:#6d8cff" href="https://app.notion.com/p/43758c068f268121b72cfe111b9eb06f" target="_blank" rel="noopener"><div class="ct">集成库</div><div class="cs">外部接入</div></a>
+      <a class="chip lmid" style="--accent:#34d399" href="https://app.notion.com/p/43758c068f2681638090c3ecfa494f59" target="_blank" rel="noopener"><div class="ct">储备库</div><div class="cs">原料草稿</div></a>
+      <a class="chip lbot" style="--accent:#fbbf24" href="https://app.notion.com/p/43758c068f26812ea653def7c80238a7" target="_blank" rel="noopener"><div class="ct">资源库</div><div class="cs">工具资源</div></a>
+      <a class="chip rtop" style="--accent:#60a5fa" href="https://app.notion.com/p/43558c068f26814e8c4dfa4ec8e83bc0" target="_blank" rel="noopener"><div class="ct">知识库</div><div class="cs">技术结论</div></a>
+      <a class="chip rmid" style="--accent:#a78bfa" href="https://app.notion.com/p/43558c068f2681a4a385e6f592480032" target="_blank" rel="noopener"><div class="ct">技能库</div><div class="cs">技能复盘</div></a>
+      <a class="chip rbot" style="--accent:#fb7185" href="https://app.notion.com/p/43658c068f2681ad8235c1949b198cc7" target="_blank" rel="noopener"><div class="ct">记录库</div><div class="cs">账目事实</div></a>
+    </div>
+    <div class="core-label"><div class="t">主记忆</div><div class="s">预 留 位 置</div></div>
   </div>
   <div class="zoombar" aria-label="3D缩放">
     <button id="zoomIn" type="button" aria-label="放大" title="放大">+</button>
@@ -143,7 +167,7 @@
     coreR = Math.min(W * 0.19, H * 0.19, 77);
   }
 
-  // 星海：跟着场景一起缩放，并用瓦片平铺填满无限平面（放大不空、缩小不稀）
+  // 星海：190 颗星星始终留在屏幕上；缩放时按对数比例向外散开、同向变大并循环铺满（任何倍率都不空）
   var STARS = (function () {
     var seed = 20261215;
     function rr() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
@@ -158,23 +182,18 @@
     var w = rs.width, h = rs.height;
     sctx.clearRect(0, 0, w, h);
     if (!w || !h) return;
-    var z = Math.max(1e-4, zoom);
-    var span = 1 / (2 * z); // 半个可见世界窗口（1 = 一屏）
-    var kx0 = Math.floor(0.5 - span), kx1 = Math.floor(0.5 + span);
-    var ky0 = Math.floor(0.5 - span), ky1 = Math.floor(0.5 + span);
-    for (var kx = kx0; kx <= kx1; kx++) {
-      for (var ky = ky0; ky <= ky1; ky++) {
-        for (var i = 0; i < STARS.length; i++) {
-          var st = STARS[i];
-          var sx = w / 2 + ((kx + st.x) * w - w / 2) * z;
-          var sy = h / 2 + ((ky + st.y) * h - h / 2) * z;
-          if (sx < -12 || sx > w + 12 || sy < -12 || sy > h + 12) continue;
-          var rad = Math.min(60, Math.max(0.35, st.r * z));
-          sctx.beginPath(); sctx.arc(sx, sy, rad, 0, Math.PI * 2);
-          sctx.fillStyle = st.warm ? "rgba(255,224,166," + st.a + ")" : "rgba(170,198,255," + st.a + ")";
-          sctx.fill();
-        }
-      }
+    var z = Math.max(0.35, zoom);
+    var k = 1 + 0.35 * Math.log2(z); // 缩放越大，星海向外散开、星星同向变大
+    for (var i = 0; i < STARS.length; i++) {
+      var st = STARS[i];
+      var sx = w / 2 + (st.x * w - w / 2) * k;
+      var sy = h / 2 + (st.y * h - h / 2) * k;
+      sx = ((sx % w) + w) % w;
+      sy = ((sy % h) + h) % h;
+      var rad = Math.min(30, Math.max(0.35, st.r * k));
+      sctx.beginPath(); sctx.arc(sx, sy, rad, 0, Math.PI * 2);
+      sctx.fillStyle = st.warm ? "rgba(255,224,166," + st.a + ")" : "rgba(170,198,255," + st.a + ")";
+      sctx.fill();
     }
   }
 
@@ -196,12 +215,13 @@
     var cx = W / 2, cy = H / 2;
     orbitHits = [];
 
-    // 核心光晕
-    var g = ctx.createRadialGradient(cx, cy, 2, cx, cy, coreR * 2.6);
+    // 核心光晕（高倍缩放时限制发光半径，避免整屏发白）
+    var haloR = Math.min(coreR * 2.6, 220 / zoom);
+    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, haloR);
     g.addColorStop(0, "rgba(94, 173, 255, 0.26)");
     g.addColorStop(0.5, "rgba(109, 140, 255, 0.09)");
     g.addColorStop(1, "rgba(7, 11, 24, 0)");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, coreR * 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, haloR, 0, Math.PI * 2); ctx.fill();
 
     // 记忆繁星（全部投影一次）
     var proj = [];
@@ -214,14 +234,14 @@
       var tw = 0.55 + 0.45 * Math.sin(T * st.sp + st.ph);
       var depth = Math.max(0, Math.min(1, (rp[2] + 1) / 2));
       var alpha = (0.18 + depth * 0.7) * tw;
-      var rad = Math.max(0.45, st.s * (0.65 + depth * 0.95) * q[3]);
+      var rad = Math.min(Math.max(0.45, st.s * (0.65 + depth * 0.95) * q[3]), 3.5 / zoom);
       ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, Math.PI * 2);
       ctx.fillStyle = st.warm ? "rgba(255,224,166," + alpha + ")" : "rgba(188,220,255," + alpha + ")";
       ctx.fill();
     }
 
     // 记忆之间的细丝（神经网络感）
-    ctx.lineWidth = 0.55;
+    ctx.lineWidth = Math.min(0.55, 1.4 / zoom);
     for (var li = 0; li < LINKS.length; li++) {
       var a = proj[LINKS[li][0]], b = proj[LINKS[li][1]];
       var la = 0.035 + 0.06 * (0.5 + 0.5 * Math.sin(T * 0.7 + li * 1.3));
@@ -244,7 +264,7 @@
     for (var ci = 0; ci < bigs.length; ci++) {
       var cq = bigs[ci].q, cL = bigs[ci].L;
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cq[0], cq[1]);
-      ctx.strokeStyle = rgba(cL.color, 0.12); ctx.lineWidth = 0.8; ctx.stroke();
+      ctx.strokeStyle = rgba(cL.color, 0.12); ctx.lineWidth = Math.min(0.8, 1.5 / zoom); ctx.stroke();
     }
     for (var ai = 0; ai < bigs.length; ai++) {
       var q1 = bigs[ai].q;
@@ -252,7 +272,7 @@
         var q2 = bigs[bi].q;
         if (Math.abs(ai - bi) !== 1 && Math.abs(ai - bi) !== 5) continue;
         ctx.beginPath(); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]);
-        ctx.strokeStyle = "rgba(140,170,255,0.06)"; ctx.lineWidth = 0.6; ctx.stroke();
+        ctx.strokeStyle = "rgba(140,170,255,0.06)"; ctx.lineWidth = Math.min(0.6, 1.2 / zoom); ctx.stroke();
       }
     }
 
@@ -260,64 +280,54 @@
     for (var k = 0; k < bigs.length; k++) {
       var qq = bigs[k].q, L = bigs[k].L, f = qq[3];
       var R = Math.max(3.4, coreR * 0.075) * f;
+      var Rs = Math.min(R, 60 / zoom); // 高倍缩放时限制星芯屏幕尺寸
       var pulse = 1 + Math.sin(T * 1.6 + k) * 0.08;
+      var Rg = Math.min(R * 5.2 * pulse, 160 / zoom);
 
       // 光晕
-      var hg = ctx.createRadialGradient(qq[0], qq[1], 0, qq[0], qq[1], R * 5.2 * pulse);
+      var hg = ctx.createRadialGradient(qq[0], qq[1], 0, qq[0], qq[1], Rg);
       hg.addColorStop(0, rgba(L.color, 0.55));
       hg.addColorStop(0.35, rgba(L.color, 0.2));
       hg.addColorStop(1, rgba(L.color, 0));
-      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(qq[0], qq[1], R * 5.2 * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(qq[0], qq[1], Rg, 0, Math.PI * 2); ctx.fill();
 
       // 四芒星光线
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       for (var ray = 0; ray < 4; ray++) {
         var ang = (ray / 4) * Math.PI * 2 + 0.785;
-        var len = R * (ray % 2 ? 2.6 : 3.6) * pulse;
+        var len = Rs * (ray % 2 ? 2.6 : 3.6) * pulse;
         ctx.beginPath(); ctx.moveTo(qq[0] - Math.cos(ang) * len, qq[1] - Math.sin(ang) * len);
         ctx.lineTo(qq[0] + Math.cos(ang) * len, qq[1] + Math.sin(ang) * len);
-        ctx.strokeStyle = rgba(L.color, 0.28); ctx.lineWidth = 0.9; ctx.stroke();
+        ctx.strokeStyle = rgba(L.color, 0.28); ctx.lineWidth = Math.min(0.9, 1.5 / zoom); ctx.stroke();
       }
       // 星芯
-      ctx.shadowColor = L.color; ctx.shadowBlur = 18 * f;
-      ctx.beginPath(); ctx.arc(qq[0], qq[1], R, 0, Math.PI * 2);
+      ctx.shadowColor = L.color; ctx.shadowBlur = Math.min(18 * f, 30);
+      ctx.beginPath(); ctx.arc(qq[0], qq[1], Rs, 0, Math.PI * 2);
       ctx.fillStyle = "#fff"; ctx.fill();
       ctx.restore();
-      ctx.beginPath(); ctx.arc(qq[0], qq[1], R * 0.62, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(qq[0], qq[1], Rs * 0.62, 0, Math.PI * 2);
       ctx.fillStyle = L.color; ctx.fill();
-      ctx.beginPath(); ctx.arc(qq[0], qq[1], R * 0.3, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(qq[0], qq[1], Rs * 0.3, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fill();
 
-      // 名字标签
-      ctx.font = "650 12px -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      var ly = qq[1] + R + 14;
-      ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,11,24,0.88)"; ctx.strokeText(L.name, qq[0], ly);
-      ctx.fillStyle = "#eef4ff"; ctx.fillText(L.name, qq[0], ly);
-
       var sx = W / 2 + (qq[0] - W / 2) * zoom, sy = H / 2 + (qq[1] - H / 2) * zoom;
-      orbitHits.push({ x: sx, y: sy, r: Math.max(18, R * zoom * 2.4), url: L.url });
+      orbitHits.push({ x: sx, y: sy, r: Math.max(18, Math.min(150, Rs * zoom * 2.4)), url: L.url });
     }
 
-    // 中心：主记忆亮核
+    // 中心：主记忆亮核（高倍缩放时限制屏幕尺寸，避免白屏）
     var corePulse = 1 + Math.sin(T * 2.2) * 0.1;
-    var cg = ctx.createRadialGradient(cx, cy, 1, cx, cy, coreR * 0.65 * corePulse);
+    var coreGradR = Math.min(coreR * 0.65 * corePulse, 70 / zoom);
+    var cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreGradR);
     cg.addColorStop(0, "rgba(255, 255, 255, 0.95)");
     cg.addColorStop(0.16, "rgba(132, 224, 255, 0.9)");
     cg.addColorStop(0.45, "rgba(97, 119, 255, 0.34)");
     cg.addColorStop(1, "rgba(97, 119, 255, 0)");
-    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cx, cy, coreR * 0.65 * corePulse, 0, Math.PI * 2); ctx.fill();
-    var coreDot = Math.max(2.2, coreR * 0.09) * corePulse;
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cx, cy, coreGradR, 0, Math.PI * 2); ctx.fill();
+    var coreDot = Math.min(Math.max(2.2, coreR * 0.09) * corePulse, 8 / zoom);
     ctx.beginPath(); ctx.arc(cx, cy, coreDot, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.fill();
-    ctx.font = "600 11px -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(7,11,24,0.85)";
-    ctx.strokeText("主记忆", cx, cy + coreR * 0.5 + 12);
-    ctx.fillStyle = "rgba(214,236,255,0.9)";
-    ctx.fillText("主记忆", cx, cy + coreR * 0.5 + 12);
-    orbitHits.push({ x: cx, y: cy, r: Math.max(18, coreR * 0.5 * zoom), url: memoryUrl });
+    orbitHits.push({ x: cx, y: cy, r: Math.min(48, Math.max(18, coreR * 0.5 * zoom)), url: memoryUrl });
   }
 
   function roundRect(x, y, w, h, r) {
