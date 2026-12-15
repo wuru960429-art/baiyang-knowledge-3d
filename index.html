@@ -29,8 +29,8 @@
   .core-label .t { font-size: 17px; font-weight: 700; letter-spacing: .12em; color: #f2f7ff; }
   .core-label .s { font-size: 10px; letter-spacing: .1em; color: #93b6ff; margin-top: 4px; }
   .chips { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-  .chip { position: absolute; width: min(28%, 102px); padding: 8px 9px 7px; border-radius: 12px; background: rgba(10, 18, 42, .78); border: 1px solid rgba(136, 162, 255, .25); backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(0,0,0,.28); pointer-events: auto; cursor: pointer; text-decoration: none; color: inherit; transition: transform .15s ease, border-color .15s ease; }
-  .chip:hover { border-color: rgba(170, 196, 255, .55); transform: translateY(-1px); }
+  .chip { position: absolute; width: min(28%, 102px); padding: 8px 9px 7px; border-radius: 12px; background: rgba(8, 14, 34, .92); border: 1.5px solid rgba(168, 196, 255, .72); box-shadow: 0 4px 12px rgba(0,0,0,.35), 0 0 0 1px rgba(8,14,34,.6); pointer-events: auto; cursor: pointer; text-decoration: none; color: inherit; transition: transform .15s ease, border-color .15s ease; }
+  .chip:hover { border-color: rgba(206, 224, 255, .95); transform: translateY(-1px); }
   .chip .ct { font-size: 13px; font-weight: 650; color: #e8eeff; white-space: nowrap; }
   .chip .cs { margin-top: 3px; font-size: 10px; color: #8ea9ea; line-height: 1.3; white-space: nowrap; }
   .chip::before { content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--accent, #6d8cff); box-shadow: 0 0 12px var(--accent, #6d8cff); }
@@ -310,6 +310,14 @@
       ctx.fillStyle = L.color; ctx.fill();
       ctx.beginPath(); ctx.arc(qq[0], qq[1], Rs * 0.3, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fill();
+
+      // 大星名字：贴在星星上方，字号小一点（屏幕恒定 10px）
+      var fs = 10 / zoom;
+      ctx.font = "600 " + fs + "px -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      var ly = qq[1] - Rs - fs;
+      ctx.lineWidth = 2 / zoom; ctx.strokeStyle = "rgba(7,11,24,0.9)"; ctx.strokeText(L.name, qq[0], ly);
+      ctx.fillStyle = "#eef4ff"; ctx.fillText(L.name, qq[0], ly);
 
       var sx = W / 2 + (qq[0] - W / 2) * zoom, sy = H / 2 + (qq[1] - H / 2) * zoom;
       orbitHits.push({ x: sx, y: sy, r: Math.max(18, Math.min(150, Rs * zoom * 2.4)), url: L.url });
