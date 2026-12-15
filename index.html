@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知识库 · 记忆中心</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #070b18; color: #e8eeff; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+  .wrap { position: relative; height: 540px; overflow: hidden; background: radial-gradient(1200px 600px at 50% 42%, #14204a 0%, #0a0f24 55%, #070b18 100%); }
+  .stars { position: absolute; inset: 0; pointer-events: none; opacity: .8; }
+  .topbar { position: absolute; z-index: 5; top: 14px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brand { font-size: 13px; letter-spacing: .14em; color: #9fb4ff; text-transform: uppercase; cursor: default; white-space: nowrap; }
+  .brand b { color: #e8eeff; font-weight: 650; letter-spacing: .08em; }
+  .tabs { display: flex; gap: 6px; background: rgba(11, 20, 46, .72); border: 1px solid rgba(132, 160, 255, .22); border-radius: 999px; padding: 4px; }
+  .tabs button { border: 0; background: transparent; color: #9fb4ff; font: inherit; font-size: 12px; padding: 5px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .tabs button.active { background: linear-gradient(135deg, #6d8cff, #8d6bff); color: #fff; box-shadow: 0 0 18px rgba(125, 140, 255, .45); }
+  .stage { position: absolute; left: 0; right: 0; top: 52px; bottom: 44px; }
+  #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #c:active { cursor: grabbing; }
+  .core-label { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; text-shadow: 0 0 18px rgba(108, 184, 255, .8); }
+  .core-label .t { font-size: 17px; font-weight: 700; letter-spacing: .12em; color: #f2f7ff; }
+  .core-label .s { font-size: 10px; letter-spacing: .1em; color: #93b6ff; margin-top: 4px; }
+  .chips { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+  .chip { position: absolute; width: min(28%, 102px); padding: 8px 9px 7px; border-radius: 12px; background: rgba(10, 18, 42, .78); border: 1px solid rgba(136, 162, 255, .25); backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(0,0,0,.28); }
+  .chip .n { font-size: 13px; font-weight: 650; color: #e8eeff; white-space: nowrap; }
+  .chip .d { margin-top: 3px; font-size: 10px; color: #8ea9ea; line-height: 1.3; white-space: nowrap; }
+  .chip::before { content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--accent, #6d8cff); box-shadow: 0 0 12px var(--accent, #6d8cff); }
+  .ltop { left: 10px; top: 4%; } .lmid { left: 10px; top: 39%; } .lbot { left: 10px; top: 73%; }
+  .rtop { right: 10px; top: 4%; } .rmid { right: 10px; top: 39%; } .rbot { right: 10px; top: 73%; }
+  .caption { position: absolute; z-index: 5; left: 14px; right: 14px; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10px; color: #7f98d8; letter-spacing: .04em; }
+  .caption .pulse { width: 6px; height: 6px; border-radius: 50%; background: #6ee7d8; box-shadow: 0 0 12px #6ee7d8; animation: pulse 1.8s ease-in-out infinite; display: inline-block; margin-right: 5px; vertical-align: 1px; }
+  @keyframes pulse { 0%,100% { opacity: .45; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.3); } }
+  .zoombar { position: absolute; z-index: 6; right: 12px; bottom: 46px; display: flex; flex-direction: column; gap: 7px; }
+  .zoombar button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(136,162,255,.32); background: rgba(10,18,42,.8); color: #e4ecff; font-size: 20px; line-height: 1; cursor: pointer; backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(0,0,0,.3); padding: 0; font-family: Arial, sans-serif; }
+  .zoombar button:active { background: rgba(90, 120, 255, .5); }
+  .zoombar button#zoomReset { font-size: 16px; }
+  .mind .chips { display: none; }
+  .mind .core-label { display: none; }
+  @media (max-width: 360px) {
+    .chip { padding: 6px 7px; width: 31%; }
+    .chip .n { font-size: 12px; }
+    .chip .d { font-size: 9px; }
+    .brand { font-size: 11px; letter-spacing: .08em; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <canvas class="stars" id="stars"></canvas>
+  <div class="topbar">
+    <div class="brand"><b>知识库</b> · 记忆中心</div>
+    <div class="tabs">
+      <button id="btnOrbit" class="active" type="button">3D 轨道</button>
+      <button id="btnMind" type="button">思维导图</button>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="c"></canvas>
+    <div class="chips">
+      <div class="chip ltop" style="--accent:#6d8cff"><div class="n">集成库</div><div class="d">外部接入</div></div>
+      <div class="chip lmid" style="--accent:#34d399"><div class="n">储备库</div><div class="d">原料草稿</div></div>
+      <div class="chip lbot" style="--accent:#fbbf24"><div class="n">资源库</div><div class="d">工具资源</div></div>
+      <div class="chip rtop" style="--accent:#60a5fa"><div class="n">知识库</div><div class="d">技术结论</div></div>
+      <div class="chip rmid" style="--accent:#a78bfa"><div class="n">技能库</div><div class="d">技能复盘</div></div>
+      <div class="chip rbot" style="--accent:#fb7185"><div class="n">记录库</div><div class="d">账目事实</div></div>
+    </div>
+    <div class="core-label"><div class="t">主记忆</div><div class="s">预 留 位 置</div></div>
+  </div>
+  <div class="zoombar" aria-label="3D缩放">
+    <button id="zoomIn" type="button" aria-label="放大" title="放大">+</button>
+    <button id="zoomOut" type="button" aria-label="缩小" title="缩小">−</button>
+    <button id="zoomReset" type="button" aria-label="复原" title="复原">⟲</button>
+  </div>
+  <div class="caption">
+    <span><span class="pulse"></span>主记忆居中 · 六库环绕</span>
+    <span>拖动旋转 · 双指/滚轮缩放 · 切思维导图</span>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var wrap = document.getElementById("wrap");
+  var stage = document.getElementById("stage");
+  var c = document.getElementById("c");
+  var ctx = c.getContext("2d");
+  var stars = document.getElementById("stars");
+  var sctx = stars.getContext("2d");
+  var W = 0, H = 0, DPR = 1;
+  var mode = "orbit";
+  var T = 0;
+  var rx = -0.28, ry = 0.35, trx = -0.28, try_ = 0.35;
+  var drag = false, lx = 0, ly = 0, vx = 0, vy = 0;
+  var zoom = 1, zoomTarget = 1;
+  var pointers = new Map();
+  var pinchDist = 0;
+  var coreR = 64;
+  function clampZoom(z) { return Math.max(0.6, Math.min(1.9, z)); }
+  function dist2(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
+
+  var libs = [
+    { name: "集成库", desc: "外部接入", color: "#6d8cff", side: -1, row: 0 },
+    { name: "储备库", desc: "原料草稿", color: "#34d399", side: -1, row: 1 },
+    { name: "资源库", desc: "工具资源", color: "#fbbf24", side: -1, row: 2 },
+    { name: "知识库", desc: "技术结论", color: "#60a5fa", side: 1, row: 0 },
+    { name: "技能库", desc: "技能复盘", color: "#a78bfa", side: 1, row: 1 },
+    { name: "记录库", desc: "账目事实", color: "#fb7185", side: 1, row: 2 }
+  ];
+
+  function resize() {
+    var r = stage.getBoundingClientRect();
+    W = Math.max(260, r.width || 380);
+    H = Math.max(300, r.height || 420);
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
+    c.style.width = W + "px"; c.style.height = H + "px";
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var rs = wrap.getBoundingClientRect();
+    stars.width = Math.round(rs.width * DPR); stars.height = Math.round(rs.height * DPR);
+    stars.style.width = rs.width + "px"; stars.style.height = rs.height + "px";
+    sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawStars();
+    coreR = Math.min(W * 0.19, H * 0.19, 77);
+  }
+
+  var starSeed = 20261215;
+  function rnd() { starSeed = (starSeed * 1664525 + 1013904223) % 4294967296; return starSeed / 4294967296; }
+  function drawStars() {
+    var rs = wrap.getBoundingClientRect();
+    sctx.clearRect(0, 0, rs.width, rs.height);
+    for (var i = 0; i < 130; i++) {
+      var x = rnd() * rs.width, y = rnd() * rs.height, r = rnd() * 1.25 + 0.25;
+      sctx.beginPath(); sctx.arc(x, y, r, 0, Math.PI * 2);
+      sctx.fillStyle = "rgba(170, 198, 255," + (0.15 + rnd() * 0.45) + ")";
+      sctx.fill();
+    }
+  }
+
+  // 3D icosahedron model
+  var phi = (1 + Math.sqrt(5)) / 2;
+  var V = [];
+  [[0,1,phi],[0,-1,phi],[0,1,-phi],[0,-1,-phi],
+   [1,phi,0],[-1,phi,0],[1,-phi,0],[-1,-phi,0],
+   [phi,0,1],[-phi,0,1],[phi,0,-1],[-phi,0,-1]].forEach(function (p) {
+    var l = Math.sqrt(p[0]*p[0] + p[1]*p[1] + p[2]*p[2]);
+    V.push([p[0]/l, p[1]/l, p[2]/l]);
+  });
+  var E = [];
+  for (var i = 0; i < V.length; i++) for (var j = i + 1; j < V.length; j++) {
+    var dx = V[i][0]-V[j][0], dy = V[i][1]-V[j][1], dz = V[i][2]-V[j][2];
+    if (Math.sqrt(dx*dx+dy*dy+dz*dz) < 1.12) E.push([i, j]);
+  }
+  var P = [];
+  for (var k = 0; k < 140; k++) {
+    var yy = 1 - (k / 139) * 2, rad = Math.sqrt(Math.max(0, 1 - yy * yy));
+    var th = k * 2.3999632297;
+    P.push([Math.cos(th) * rad, yy, Math.sin(th) * rad]);
+  }
+
+  function rotP(p) {
+    var cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
+    var x = p[0] * cy + p[2] * sy;
+    var z = -p[0] * sy + p[2] * cy;
+    var y = p[1] * cx - z * sx;
+    var z2 = p[1] * sx + z * cx;
+    return [x, y, z2];
+  }
+  function project(p, scale, ox, oy) {
+    var d = 3.4;
+    var f = d / (d - p[2] * 0.85);
+    return [ox + p[0] * scale * f, oy - p[1] * scale * f, p[2], f];
+  }
+
+  function drawOrbit() {
+    var cx = W / 2, cy = H / 2;
+    // glow halo
+    var g = ctx.createRadialGradient(cx, cy, 2, cx, cy, coreR * 2.3);
+    g.addColorStop(0, "rgba(94, 173, 255, 0.24)");
+    g.addColorStop(0.5, "rgba(109, 140, 255, 0.09)");
+    g.addColorStop(1, "rgba(7, 11, 24, 0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, coreR * 2.3, 0, Math.PI * 2); ctx.fill();
+
+    // orbital rings (3D)
+    for (var ring = 0; ring < 2; ring++) {
+      ctx.beginPath();
+      var cnt = 90;
+      for (var a = 0; a <= cnt; a++) {
+        var ang = (a / cnt) * Math.PI * 2;
+        var rad = 1.55 + ring * 0.22;
+        var pp = [Math.cos(ang) * rad, Math.sin(ang) * rad * (ring === 0 ? 0.35 : -0.42), Math.sin(ang + ring * 1.2) * rad * (ring === 0 ? 0.55 : 0.35)];
+        var q = project(rotP(pp), coreR, cx, cy);
+        if (a === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+      }
+      ctx.strokeStyle = ring === 0 ? "rgba(123, 164, 255, 0.20)" : "rgba(167, 139, 250, 0.16)";
+      ctx.lineWidth = 1; ctx.stroke();
+    }
+
+    // satellites orbiting the core
+    for (var s = 0; s < libs.length; s++) {
+      var base = (s / libs.length) * Math.PI * 2 + T * 0.28;
+      var sr = 1.58;
+      var sp = [Math.cos(base) * sr, Math.sin(base) * sr * 0.32 + (s % 2 ? 0.2 : -0.2), Math.sin(base * 1.0 + 0.7) * sr * 0.55];
+      var sq = project(rotP(sp), coreR, cx, cy);
+      var ss = Math.max(2.4, 4.2 * sq[3]);
+      ctx.beginPath(); ctx.arc(sq[0], sq[1], ss, 0, Math.PI * 2);
+      ctx.fillStyle = libs[s].color; ctx.shadowColor = libs[s].color; ctx.shadowBlur = 12; ctx.fill(); ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.arc(sq[0], sq[1], ss * 2.3, 0, Math.PI * 2);
+      ctx.strokeStyle = libs[s].color + "44"; ctx.lineWidth = 1; ctx.stroke();
+    }
+
+    // core faces
+    var rv = V.map(function (p) { return project(rotP(p), coreR, cx, cy); });
+    for (var f = 0; f < E.length; f++) {
+      var A = rv[E[f][0]], B = rv[E[f][1]];
+      var depth = (A[2] + B[2]) / 2;
+      ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
+      ctx.strokeStyle = "rgba(120, 200, 255," + (0.15 + (depth + 1) * 0.17) + ")";
+      ctx.lineWidth = 0.8 + Math.max(0, depth) * 0.7; ctx.stroke();
+    }
+    // vertex glow
+    for (var v = 0; v < rv.length; v++) {
+      var qv = rv[v];
+      ctx.beginPath(); ctx.arc(qv[0], qv[1], 1.5 + Math.max(0, qv[2]) * 1.6, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(190, 230, 255," + (0.35 + (qv[2] + 1) * 0.28) + ")"; ctx.fill();
+    }
+    // point cloud inside
+    for (var pi = 0; pi < P.length; pi++) {
+      var w = rotP([P[pi][0] * 0.92, P[pi][1] * 0.92, P[pi][2] * 0.92]);
+      if (w[2] < -0.55) continue;
+      var pq = project(w, coreR, cx, cy);
+      ctx.beginPath(); ctx.arc(pq[0], pq[1], 0.7 + Math.max(0, w[2]) * 0.9, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(120, 220, 255," + (0.18 + (w[2] + 1) * 0.22) + ")"; ctx.fill();
+    }
+
+    // pulsing memory heart
+    var pulse = 1 + Math.sin(T * 2.2) * 0.1;
+    var hg = ctx.createRadialGradient(cx, cy, 1, cx, cy, coreR * 0.65 * pulse);
+    hg.addColorStop(0, "rgba(255, 255, 255, 0.9)");
+    hg.addColorStop(0.18, "rgba(132, 224, 255, 0.85)");
+    hg.addColorStop(0.45, "rgba(97, 119, 255, 0.35)");
+    hg.addColorStop(1, "rgba(97, 119, 255, 0)");
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(cx, cy, coreR * 0.65 * pulse, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  function drawMind() {
+    var cx = W / 2, cy = H / 2;
+    var boxW = Math.min(110, W * 0.29), boxH = 58;
+    var leftX = 12, rightX = W - boxW - 12;
+    var topY = H * 0.13, gap = (H * 0.74 - boxH) / 2;
+    var cw = 108, ch = 108, cr = 54;
+    // connections
+    for (var i = 0; i < libs.length; i++) {
+      var l = libs[i];
+      var bx = l.side < 0 ? leftX : rightX;
+      var by = topY + l.row * (boxH + gap);
+      var sx = l.side < 0 ? bx + boxW : bx;
+      var sy = by + boxH / 2;
+      var ex = cx + (l.side < 0 ? -cr * 0.7 : cr * 0.7);
+      var ey = cy + (l.row - 1) * ch * 0.48;
+      var c1x = l.side < 0 ? sx + (ex - sx) * 0.45 : sx - (sx - ex) * 0.45;
+      ctx.beginPath(); ctx.moveTo(sx, sy);
+      ctx.bezierCurveTo(c1x, sy, ex, ey, ex, ey);
+      ctx.strokeStyle = l.color + "a8"; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, Math.PI * 2); ctx.fillStyle = l.color; ctx.fill();
+    }
+    // center memory
+    var pulse = 1 + Math.sin(T * 2.4) * 0.035;
+    ctx.save(); ctx.shadowColor = "#65c9ff"; ctx.shadowBlur = 28;
+    ctx.beginPath(); ctx.arc(cx, cy, cr * pulse, 0, Math.PI * 2);
+    var g = ctx.createRadialGradient(cx - 12, cy - 16, 4, cx, cy, cr);
+    g.addColorStop(0, "#d9f6ff"); g.addColorStop(0.33, "#6cc8ff"); g.addColorStop(0.78, "#4a61ff"); g.addColorStop(1, "#2d2f9e");
+    ctx.fillStyle = g; ctx.fill(); ctx.restore();
+    ctx.strokeStyle = "rgba(220, 244, 255, .7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, cr * pulse, 0, Math.PI * 2); ctx.stroke();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff"; ctx.font = "700 17px -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif";
+    ctx.fillText("主记忆", cx, cy - 6);
+    ctx.fillStyle = "rgba(230, 247, 255, .82)"; ctx.font = "500 10px -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif";
+    ctx.fillText("预留位置", cx, cy + 13);
+
+    // outer boxes
+    for (var j = 0; j < libs.length; j++) {
+      var b = libs[j];
+      var x = b.side < 0 ? leftX : rightX;
+      var y = topY + b.row * (boxH + gap);
+      roundRect(x, y, boxW, boxH, 13);
+      ctx.fillStyle = "rgba(10, 18, 44, .86)"; ctx.fill();
+      ctx.strokeStyle = b.color + "88"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = b.color; roundRect(x + 9, y + 13, 3, boxH - 26, 3); ctx.fill();
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#eef4ff"; ctx.font = "650 13px -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif";
+      ctx.fillText(b.name, x + 19, y + 20);
+      ctx.fillStyle = "#8ea9ea"; ctx.font = "500 10px -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif";
+      ctx.fillText(b.desc, x + 19, y + 39);
+    }
+    // title
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "rgba(180, 200, 255, .75)"; ctx.font = "500 10px -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif";
+    ctx.fillText("七库思维导图", cx, 17);
+  }
+
+  function frame(ts) {
+    T = (ts || 0) / 1000;
+    if (!drag) {
+      ry += 0.0032 + vx; rx += vy;
+      vx *= 0.94; vy *= 0.94;
+      ry += (try_ - ry) * 0; // free rotate
+    } else {
+      ry = try_; rx = trx;
+    }
+    zoom += (zoomTarget - zoom) * 0.18;
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-W / 2, -H / 2);
+    if (mode === "orbit") drawOrbit(); else drawMind();
+    ctx.restore();
+    requestAnimationFrame(frame);
+  }
+
+  function setMode(m) {
+    mode = m;
+    wrap.classList.toggle("mind", m === "mind");
+    document.getElementById("btnOrbit").classList.toggle("active", m === "orbit");
+    document.getElementById("btnMind").classList.toggle("active", m === "mind");
+  }
+
+  document.getElementById("btnOrbit").addEventListener("click", function () { setMode("orbit"); });
+  document.getElementById("btnMind").addEventListener("click", function () { setMode("mind"); });
+
+  c.addEventListener("pointerdown", function (e) {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      drag = false;
+      var ps = Array.from(pointers.values());
+      pinchDist = dist2(ps[0], ps[1]);
+      return;
+    }
+    if (mode !== "orbit") return;
+    drag = true; lx = e.clientX; ly = e.clientY; c.setPointerCapture && c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener("pointermove", function (e) {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      var ps = Array.from(pointers.values());
+      var d = dist2(ps[0], ps[1]);
+      if (pinchDist > 0) {
+        zoomTarget = clampZoom(zoomTarget * (d / pinchDist));
+        zoom += (zoomTarget - zoom) * 0.5;
+      }
+      pinchDist = d;
+      return;
+    }
+    if (!drag || mode !== "orbit") return;
+    var dx = e.clientX - lx, dy = e.clientY - ly;
+    lx = e.clientX; ly = e.clientY;
+    try_ += dx * 0.010; trx = Math.max(-1.35, Math.min(1.35, trx + dy * 0.010));
+    ry = try_; rx = trx;
+    vx = dx * 0.0006; vy = dy * 0.0004;
+  });
+  function endPointer(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size === 2) {
+      var ps = Array.from(pointers.values());
+      pinchDist = dist2(ps[0], ps[1]);
+    } else {
+      pinchDist = 0;
+    }
+    if (pointers.size === 1 && mode === "orbit") {
+      var p = Array.from(pointers.values())[0];
+      drag = true; lx = p.x; ly = p.y;
+    } else if (pointers.size === 0) {
+      drag = false;
+    }
+  }
+  c.addEventListener("pointerup", endPointer);
+  c.addEventListener("pointercancel", endPointer);
+  c.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    zoomTarget = clampZoom(zoomTarget * Math.exp(-e.deltaY * 0.0012));
+  }, { passive: false });
+  document.getElementById("zoomIn").addEventListener("click", function () { zoomTarget = clampZoom(zoomTarget * 1.18); });
+  document.getElementById("zoomOut").addEventListener("click", function () { zoomTarget = clampZoom(zoomTarget / 1.18); });
+  document.getElementById("zoomReset").addEventListener("click", function () { zoomTarget = 1; });
+
+  resize();
+  window.addEventListener("resize", resize);
+  try_ = 0; ry = 0;
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
